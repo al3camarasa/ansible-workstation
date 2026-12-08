@@ -13,7 +13,6 @@
       - proxmoxer
       - requests
       - paramiko
-      - wl-clipboard
     virtualenv: "{{ python_venv }}"
     virtualenv_command: python3 -m venv
     # virtualenv_python: "{{ python_version }}"
