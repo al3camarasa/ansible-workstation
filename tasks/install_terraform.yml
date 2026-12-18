@@ -1,0 +1,45 @@
+---
+# Installs Terraform from the official HashiCorp APT repository.
+# Source: https://developer.hashicorp.com/terraform/install#linux
+
+# Running with --tags terraform skips the play's implicit fact gathering,
+# so gather the distribution facts here when they are missing.
+- name: "devops | Terraform | Gather distribution facts"
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - "!min"
+      - distribution
+  when: ansible_distribution_release is not defined
+
+- name: "devops | Terraform | Ensure keyrings directory exists"
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: "devops | Terraform | Download HashiCorp GPG key"
+  ansible.builtin.get_url:
+    url: https://apt.releases.hashicorp.com/gpg
+    dest: /etc/apt/keyrings/hashicorp.asc
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: "devops | Terraform | Add HashiCorp APT repository"
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/hashicorp.asc] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
+    filename: hashicorp
+    state: present
+    update_cache: true
+  become: true
+
+- name: "devops | Terraform | Install Terraform"
+  ansible.builtin.apt:
+    name: terraform
+    state: present
+  become: true

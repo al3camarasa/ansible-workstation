@@ -214,6 +214,13 @@
         - kubernetes
         - k9s
 
+    - name: "devops | Install Terraform"
+      ansible.builtin.import_tasks:
+        file: tasks/install_terraform.yml
+      tags:
+        - devops
+        - terraform
+
     # - name: "devops | Install Visual Studio Code Insiders"
     #   ansible.builtin.import_tasks:
     #     file: tasks/install_vscode_insiders.yml
