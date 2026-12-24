@@ -4,6 +4,9 @@
   ansible.builtin.file:
     path: /etc/firewall.bash
     state: touch
+    mode: '0744'
+    access_time: preserve
+    modification_time: preserve
 
 - name: Install firewall
   ansible.builtin.import_role:

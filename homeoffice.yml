@@ -10,7 +10,6 @@
         - openconnect
         - network-manager-openconnect-gnome
       state: present
-    become: true
 
   - name: Apt | instala paquetes a para acceso remoto
     apt:
@@ -18,15 +17,17 @@
         - remmina
         - sshuttle
       state: present
-    become: true
 
   - name: Keyboard | Apple Keyboard under Linux (2 = fkeysfirst - Function keys are used as first key)
     ansible.builtin.blockinfile:
       path: /etc/modprobe.d/hid_apple.conf
       create: yes
+      mode: '0644'
       block: |
         options hid_apple fnmode=2
+    notify: Regenerar initramfs
 
-  - name: Keyboard | Script manages your initramfs images on your local box
-    command: update-initramfs -u -k all
-    
+  handlers:
+
+  - name: Regenerar initramfs
+    ansible.builtin.command: update-initramfs -u -k all

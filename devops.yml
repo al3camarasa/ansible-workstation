@@ -12,7 +12,6 @@
           - tilix
           - tmux
         state: present
-      become: true
 
     - name: "Ansible check file exists example"
       ansible.builtin.stat:
@@ -23,6 +22,29 @@
       ansible.legacy.shell: curl -fsSL https://raw.githubusercontent.com/zimfw/install/master/install.zsh | zsh
       become_user: "{{ devops_user_name }}"
       when: devops_shell == "zsh" and not file_details.stat.exists
+
+    - name: "Zsh | Zim | Upgrade zimfw and update modules"
+      ansible.builtin.shell: |
+        set -o pipefail
+        zimfw="${HOME}/.zim/zimfw.zsh"
+        # huella: versión de zimfw + commit (o mtime si no es git) de cada módulo
+        state() {
+          zsh "${zimfw}" version
+          for d in "${HOME}"/.zim/modules/*/; do
+            git -C "${d}" rev-parse HEAD 2>/dev/null || stat -c '%Y' "${d}"
+          done
+        }
+        before="$(state)"
+        zsh "${zimfw}" upgrade -q
+        zsh "${zimfw}" update -q
+        after="$(state)"
+        if [ "${before}" != "${after}" ]; then echo "ZIM_UPDATED"; fi
+      args:
+        executable: /bin/bash
+      become_user: "{{ devops_user_name }}"
+      register: zim_update
+      changed_when: "'ZIM_UPDATED' in zim_update.stdout"
+      when: devops_shell == "zsh" and file_details.stat.exists
 
     - name: "Zsh | make shell the default shell"
       ansible.builtin.user:
@@ -35,7 +57,6 @@
         classic: true
       with_items:
         - "{{ list_of_snap_devops }}"
-      become: true
       tags:
         - devops
         - snap
@@ -51,7 +72,6 @@
       command: egrep "svm|vmx" /proc/cpuinfo
       ignore_errors: True
       changed_when: False
-      become: True
       register: hay_virtualizacion_register
       tags: 
         - devops
@@ -90,7 +110,7 @@
 
     - name: "devops | Kubecolor | Get latest release"
       community.general.github_release:
-        user: hidetatz
+        user: kubecolor
         repo: kubecolor
         action: latest_release
       register: kubecolor_github_release
@@ -116,7 +136,7 @@
 
     - name: "devops | Kubecolor | Extract some files"
       ansible.builtin.unarchive:
-        src: "https://github.com/hidetatz/kubecolor/releases/download/{{ kubecolor_github_release.tag }}/kubecolor_{{ kubecolor_github_release.tag | regex_search('[0-9.]+') }}_Linux_x86_64.tar.gz"
+        src: "https://github.com/kubecolor/kubecolor/releases/download/{{ kubecolor_github_release.tag }}/kubecolor_{{ kubecolor_github_release.tag | regex_search('[0-9.]+') }}_linux_amd64.tar.gz"
         dest: /tmp/kubecolor
         remote_src: true
       when: kubecolor_github_release is defined

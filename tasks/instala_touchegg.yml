@@ -3,22 +3,16 @@
 # Touchégg handles gesture recognition (system service).
 # Touché provides a GUI to configure gestures visually.
 
-# --- Touchpad: macOS-like basic behavior via gsettings ---
+# --- Touchpad: macOS-like basic behavior via dconf ---
 
-- name: Touchpad | Enable natural scrolling (content follows finger, like macOS)
-  command: gsettings set org.gnome.desktop.peripherals.touchpad natural-scroll true
-  become: true
-  become_user: "{{ devops_user_name }}"
-  tags: touchegg
-
-- name: Touchpad | Enable tap to click
-  command: gsettings set org.gnome.desktop.peripherals.touchpad tap-to-click true
-  become: true
-  become_user: "{{ devops_user_name }}"
-  tags: touchegg
-
-- name: Touchpad | Enable two-finger scrolling
-  command: gsettings set org.gnome.desktop.peripherals.touchpad two-finger-scrolling-enabled true
+- name: Touchpad | macOS-like behavior (natural scroll, tap to click, two-finger scroll)
+  community.general.dconf:
+    key: "/org/gnome/desktop/peripherals/touchpad/{{ item }}"
+    value: "true"
+  loop:
+    - natural-scroll
+    - tap-to-click
+    - two-finger-scrolling-enabled
   become: true
   become_user: "{{ devops_user_name }}"
   tags: touchegg

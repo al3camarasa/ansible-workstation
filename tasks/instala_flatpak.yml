@@ -34,8 +34,12 @@
     - flatpak
 
 - name: flatpak | Update the package from flathub for system
-  command: "flatpak update --assumeyes --app {{ item }}"
+  command: "flatpak update --noninteractive --assumeyes --app {{ item }}"
   with_items: "{{ list_of_flatpak }}"
+  environment:
+    LC_ALL: C
+  register: flatpak_update
+  changed_when: "'Nothing to do' not in flatpak_update.stdout"
   when: list_of_flatpak is defined
   become: true
   tags:

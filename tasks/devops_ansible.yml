@@ -13,11 +13,13 @@
       - proxmoxer
       - requests
       - paramiko
+    state: latest
     virtualenv: "{{ python_venv }}"
     virtualenv_command: python3 -m venv
     # virtualenv_python: "{{ python_version }}"
   environment:
     PIP_BREAK_SYSTEM_PACKAGES: '1'
+  become_user: "{{ devops_user_name }}"
   tags:
     - devops
     - ansible
@@ -26,10 +28,12 @@
   ansible.builtin.pip:
     name:
       - pyvmomi
+    state: latest
     virtualenv: "{{ python_venv }}"
     virtualenv_command: python3 -m venv
   environment:
     PIP_BREAK_SYSTEM_PACKAGES: '1'
+  become_user: "{{ devops_user_name }}"
   tags:
     - devops
     - ansible
@@ -38,10 +42,12 @@
   ansible.builtin.pip:
     name:
       - shyaml
+    state: latest
     virtualenv: "{{ python_venv }}"
     virtualenv_command: python3 -m venv
   environment:
     PIP_BREAK_SYSTEM_PACKAGES: '1'
+  become_user: "{{ devops_user_name }}"
   tags:
     - devops
     - ansible
@@ -49,10 +55,12 @@
 - name: devops | ansible | requerimiento para creación de streams en Graylog
   ansible.builtin.pip:
     name: jmespath
+    state: latest
     virtualenv: "{{ python_venv }}"
     virtualenv_command: python3 -m venv
   environment:
     PIP_BREAK_SYSTEM_PACKAGES: '1'
+  become_user: "{{ devops_user_name }}"
   tags:
     - devops
     - ansible

@@ -5,6 +5,7 @@
     name: xrdp
     state: present
   become: true
+  notify: Reiniciar xrdp
 
 # - name: xrdp.ini file
 #   copy:
@@ -13,19 +14,16 @@
 #     backup: yes
 #   become: true
 
-- name: add the xrdp user to the group
-  user:
+- name: xrdp | add the xrdp user to the ssl-cert group
+  ansible.builtin.user:
     name: xrdp
-    group: ssl-cert 
-     
-- name: Enable service xrdp and ensure it is not masked
-  systemd:
-    name: xrdp
-    enabled: yes
-    masked: no
+    groups: ssl-cert
+    append: true
+  notify: Reiniciar xrdp
 
-- name: Restart service xrdp
-  systemd:
-    state: restarted
-    daemon_reload: yes
+- name: xrdp | Enable service xrdp and ensure it is not masked
+  ansible.builtin.systemd:
     name: xrdp
+    enabled: true
+    masked: false
+    state: started

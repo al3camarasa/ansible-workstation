@@ -19,7 +19,6 @@
     owner: root
     group: root
     mode: "0755"
-  become: true
 
 - name: "devops | Terraform | Download HashiCorp GPG key"
   ansible.builtin.get_url:
@@ -28,7 +27,6 @@
     owner: root
     group: root
     mode: "0644"
-  become: true
 
 - name: "devops | Terraform | Add HashiCorp APT repository"
   ansible.builtin.apt_repository:
@@ -36,10 +34,8 @@
     filename: hashicorp
     state: present
     update_cache: true
-  become: true
 
 - name: "devops | Terraform | Install Terraform"
   ansible.builtin.apt:
     name: terraform
-    state: present
-  become: true
+    state: latest

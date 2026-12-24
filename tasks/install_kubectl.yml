@@ -1,68 +1,59 @@
+---
+# Solo se incluye desde devops.yml, cuyo play ya tiene become: true.
 
 - name: "devops | kubectl | Get latest kubectl version"
   ansible.builtin.uri:
     url: https://dl.k8s.io/release/stable.txt
     return_content: true
-  register: version
+  register: kubectl_stable
+  check_mode: false  # solo lectura: hace falta también con --check
+
+- name: "devops | kubectl | Set version fact"
+  ansible.builtin.set_fact:
+    kubectl_version: "{{ kubectl_stable.content | trim }}"
 
 - name: "devops | kubectl | Create kubectl versioned directory"
   ansible.builtin.file:
-    path: /opt/kubectl-{{ version.content }}
+    path: "/opt/kubectl-{{ kubectl_version }}"
     state: directory
-  become: true
-
-- name: "devops | kubectl | Download the latest kubectl release"
-  ansible.builtin.uri:
-    url: https://dl.k8s.io/release/{{ version.content }}/bin/linux/amd64/kubectl
-    dest: /opt/kubectl-{{ version.content }}
-  register: kubectl
-  become: true
-
-- name: "devops | kubectl | Download the kubectl checksum"
-  ansible.builtin.uri:
-    url: https://dl.k8s.io/release/{{ version.content }}/bin/linux/amd64/kubectl.sha256
-    dest: /opt/kubectl-{{ version.content }}
-  register: kubectl
-  become: true
-
-- name: "devops | kubectl | Get kubectl sha256sum"
-  ansible.builtin.shell: sha256sum /opt/kubectl-{{ version.content }}/kubectl | cut -d " " -f1
-  register: file_shasum
-
-- name: "devops | Print return shasum"
-  ansible.builtin.debug:
-    var: file_shasum.stdout
-    verbosity: 2
-  run_once: true
-
-- name: "devops | kubectl | Get sha256sum value from file"
-  command: cat /opt/kubectl-{{ version.content }}/kubectl.sha256
-  register: downloaded_shasum
-
-- name: "devops | kubectl | Assert that the kube.builtin.filectl binary is OK"
-  ansible.builtin.assert:
-    that:
-      - file_shasum.stdout == downloaded_shasum.stdout
-    fail_msg: "Shasum does not correspond"
-    success_msg: "kubectl shasum verified: ok"
-
-- name: "devops | kubectl | Change kubectl file permission"
-  ansible.builtin.file:
-    path: "/opt/kubectl-{{ version.content }}/kubectl"
     mode: '0755'
-  become: true
 
-- name: "devops | kubectl | Ensure the file does not exist"
+# get_url verifica el sha256 publicado y no vuelve a bajar si el archivo ya está y coincide
+- name: "devops | kubectl | Download the kubectl release (checksum verified)"
+  ansible.builtin.get_url:
+    url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl"
+    dest: "/opt/kubectl-{{ kubectl_version }}/kubectl"
+    checksum: "sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256"
+    mode: '0755'
+  register: kubectl_download
+  until: kubectl_download is succeeded
+  retries: 3
+  delay: 5
+
+- name: "devops | kubectl | Remove kubectl from /usr/bin (only /usr/local/bin is managed)"
   ansible.builtin.file:
-    path: "{{ item}}"
+    path: /usr/bin/kubectl
     state: absent
-  loop:
-    - /usr/local/bin/kubectl
-    - /usr/bin/kubectl
 
 - name: "devops | kubectl | Create a symlink to kubectl"
   ansible.builtin.file:
-    src: "/opt/kubectl-{{ version.content }}/kubectl"
+    src: "/opt/kubectl-{{ kubectl_version }}/kubectl"
     dest: "/usr/local/bin/kubectl"
     state: link
+    force: true
 
+- name: "devops | kubectl | Find old kubectl versions"
+  ansible.builtin.find:
+    paths: /opt
+    patterns: "kubectl-*"
+    file_type: directory
+    excludes: "kubectl-{{ kubectl_version }}"
+  register: kubectl_old_versions
+
+- name: "devops | kubectl | Remove old kubectl versions"
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ kubectl_old_versions.files }}"
+  loop_control:
+    label: "{{ item.path }}"

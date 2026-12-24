@@ -1,100 +1,84 @@
 ---
+# Los valores de dconf son GVariant: los strings van entre comillas simples
+# y los números/booleanos sin comillas.
 
-- name: Dock | BOTTOM
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock dock-position BOTTOM
+- name: Gnome | psutil es requisito del módulo community.general.dconf
+  ansible.builtin.apt:
+    name: python3-psutil
+    state: present
   become: true
-  become_user: "{{devops_user_name}}"
 
-- name: Dock | tamaño de los iconos
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock dash-max-icon-size "{{ dock_icon_size }}"
+- name: Gnome | Configurar dock y escritorio
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+  loop:
+    - { key: /org/gnome/shell/extensions/dash-to-dock/dock-position, value: "'BOTTOM'" }
+    - { key: /org/gnome/shell/extensions/dash-to-dock/dash-max-icon-size, value: "{{ dock_icon_size | int }}" }
+    - { key: /org/gnome/shell/extensions/dash-to-dock/extend-height, value: "false" }
+    - { key: /org/gnome/desktop/media-handling/automount, value: "false" }
+    - { key: /org/gnome/desktop/media-handling/automount-open, value: "false" }
+    - { key: /org/gnome/shell/extensions/dash-to-dock/show-mounts, value: "false" }
+    - { key: /org/gnome/shell/extensions/dash-to-dock/dock-fixed, value: "false" }
+    - { key: /org/gnome/shell/extensions/dash-to-dock/autohide, value: "true" }
+    # speed es double: forzar el punto decimal para que no quede como int32
+    - { key: /org/gnome/desktop/peripherals/mouse/speed, value: "{{ mouse_speed | float }}" }
+    # macOS style: close, minimize, maximize a la izquierda
+    - { key: /org/gnome/desktop/wm/preferences/button-layout, value: "'close,minimize,maximize:'" }
+    # Super+D muestra el escritorio (lo usa el swipe de 4 dedos de Touchegg)
+    - { key: /org/gnome/desktop/wm/keybindings/show-desktop, value: "['<Super>d']" }
+  loop_control:
+    label: "{{ item.key }}"
   become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | centrado
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock extend-height false
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | Deshabilitar automontaje
-  command: gsettings set org.gnome.desktop.media-handling automount false
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | Deshabilitar automontaje
-  command: gsettings set org.gnome.desktop.media-handling automount-open false 
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | Ocultar iconos de disco montados en el dock
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock show-mounts false
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | auto-hide
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock dock-fixed false 
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Dock | auto-hide
-  command: gsettings set org.gnome.shell.extensions.dash-to-dock autohide true
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Gnome | mouse-speed
-  command: gsettings set org.gnome.desktop.peripherals.mouse speed {{ mouse_speed }}
-  become: true
-  become_user: "{{devops_user_name}}"
+  become_user: "{{ devops_user_name }}"
 
 - name: Gnome | Set wallpapers | Create directory for wallpapers
-  file:
+  ansible.builtin.file:
     path: "{{ path_wallpapers }}"
     state: directory
-    owner: "{{devops_user_name}}"
-    group: "{{devops_user_name}}"
+    owner: "{{ devops_user_name }}"
+    group: "{{ devops_user_name }}"
     mode: '0770'
   become: true
 
 - name: Gnome | Set wallpapers | Download wallpaper
-  get_url:
+  ansible.builtin.get_url:
     url: "{{ wallpapers_url }}"
     dest: "{{ path_wallpapers }}/current.{{ file_ext }}"
-    owner: "{{devops_user_name}}"
-    group: "{{devops_user_name}}"
+    owner: "{{ devops_user_name }}"
+    group: "{{ devops_user_name }}"
     force: yes
   become: true
 
 - name: Gnome | Set wallpapers on mode light
-  command: gsettings set org.gnome.desktop.background picture-uri file://{{ path_wallpapers }}/current.{{ file_ext }}
+  community.general.dconf:
+    key: /org/gnome/desktop/background/picture-uri
+    value: "'file://{{ path_wallpapers }}/current.{{ file_ext }}'"
   become: true
-  become_user: "{{devops_user_name}}"
+  become_user: "{{ devops_user_name }}"
 
-- name: Gnome | Set wallpapers on mode dark
-  command: gsettings set org.gnome.desktop.background picture-uri-dark file://{{ path_wallpapers }}/current.{{ file_ext }}
+- name: Gnome | Set wallpapers on mode dark and dark mode
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - { key: /org/gnome/desktop/background/picture-uri-dark, value: "'file://{{ path_wallpapers }}/current.{{ file_ext }}'" }
+    - { key: /org/gnome/desktop/interface/color-scheme, value: "'prefer-dark'" }
+  loop_control:
+    label: "{{ item.key }}"
   become: true
-  become_user: "{{devops_user_name}}"
-  when: color_scheme is defined and color_scheme == "dark"
-
-- name: Gnome | set dark mode
-  command: gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-  become: true
-  become_user: "{{devops_user_name}}"
+  become_user: "{{ devops_user_name }}"
   when: color_scheme is defined and color_scheme == "dark"
 
 - name: Gnome | show trash
-  command: gsettings set org.gnome.shell.extensions.ding show-trash true
-  when: ansible_distribution_version >= "22.04"
+  community.general.dconf:
+    key: /org/gnome/shell/extensions/ding/show-trash
+    value: "true"
+  when: ansible_distribution_version is version('22.04', '>=')
   become: true
-  become_user: "{{devops_user_name}}"
+  become_user: "{{ devops_user_name }}"
 
-- name: "Gnome | Move window buttons to the left (macOS style: close, minimize, maximize)"
-  command: gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- name: Gnome | Enable Super+D shortcut to show desktop (used by 4-finger swipe down in Touchegg)
-  command: gsettings set org.gnome.desktop.wm.keybindings show-desktop "['<Super>d']"
-  become: true
-  become_user: "{{devops_user_name}}"
-
-- include_tasks: tasks/instala_touchegg.yml
+- name: Gnome | Touchegg
+  ansible.builtin.include_tasks: tasks/instala_touchegg.yml
   tags: touchegg

@@ -24,13 +24,20 @@
       deb: "https://releases.mattermost.com/desktop/{{ mattermost_version }}/mattermost-desktop_{{ mattermost_version }}-1_amd64.deb"
     
   - name: Git | Certificados a usar en el sistema
-    ansible.builtin.command: echo -n | openssl s_client -showcerts -connect {{ office_git }}:443 2>/dev/null | sed -ne '/-BEGIN CERTIFICATE-/,/-END CERTIFICATE-/p' | sudo bash -c "cat - > /usr/local/share/ca-certificates/{{ office_git }}.crt"
-    changed_when: false
-    when: office_git is defined
-
-  - name: Git | Actualizo los certificados a usar en el sistema
-    ansible.builtin.command: update-ca-certificates
-    changed_when: false
+    ansible.builtin.shell: |
+      set -euo pipefail
+      tmp="$(mktemp)"
+      trap 'rm -f "${tmp}"' EXIT
+      openssl s_client -showcerts -servername "${OFFICE_GIT}" -connect "${OFFICE_GIT}:443" </dev/null 2>/dev/null \
+        | sed -ne '/-BEGIN CERTIFICATE-/,/-END CERTIFICATE-/p' > "${tmp}"
+      test -s "${tmp}"
+      install -m 0644 -o root -g root "${tmp}" "/usr/local/share/ca-certificates/${OFFICE_GIT}.crt"
+    args:
+      executable: /bin/bash
+      creates: "/usr/local/share/ca-certificates/{{ office_git }}.crt"
+    environment:
+      OFFICE_GIT: "{{ office_git }}"
+    notify: Actualizar certificados del sistema
     when: office_git is defined
 
   - name: NTP | Instala paquete timesyncd
@@ -47,12 +54,7 @@
       owner: "root"
       group: "root"
       mode: '0644'
-    when: office_ntp_servers is defined
-
-  - name: NTP | Restart service
-    ansible.builtin.service:
-      name: systemd-timesyncd
-      state: restarted
+    notify: Reiniciar timesyncd
     when: office_ntp_servers is defined
 
   - name: Instala_xrdp
@@ -61,7 +63,6 @@
   - name: "Devops | install snap-store-proxy"
     community.general.snap:
       name: "snap-store-proxy"
-    become: true
     tags:
       - devops
       - snap
@@ -72,3 +73,19 @@
     when: firewall_ip is defined
     tags:
       - firewall
+
+  handlers:
+
+  - name: Actualizar certificados del sistema
+    ansible.builtin.command: update-ca-certificates
+
+  - name: Reiniciar timesyncd
+    ansible.builtin.service:
+      name: systemd-timesyncd
+      state: restarted
+
+  - name: Reiniciar xrdp
+    ansible.builtin.systemd:
+      name: xrdp
+      state: restarted
+      daemon_reload: true
