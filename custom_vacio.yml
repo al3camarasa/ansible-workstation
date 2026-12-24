@@ -1,0 +1,7 @@
+---
+# Reemplazo vacío de custom/all.yml, para equipos que no tienen esa carpeta.
+- name: Custom
+  hosts: custom
+  tags: custom
+
+  tasks: []

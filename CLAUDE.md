@@ -21,7 +21,7 @@ Usar siempre el venv de Ansible 2.18, `/usr/local/venv-ansible-2.18/bin/`:
 ## Lo que git no muestra
 
 - `inventario/hosts` e `inventario/host_vars/` están ignorados: tienen datos reales del equipo. No copiar sus valores a archivos versionados; documentar las variables nuevas en `README.md`.
-- `custom/` es otro repo git, anidado. Sus cambios se commitean ahí; de esa carpeta, este repo solo versiona `custom/all.yml`.
+- `custom/` es otro repo git, anidado. Es privado y este repo es público: sus cambios se commitean ahí y acá no se versiona nada de esa carpeta. Si `custom/all.yml` no existe, `site.yml` usa `custom_vacio.yml`.
 - `roles/` se descarga con `ansible-galaxy install -r requirements.yml -p roles/`. No editarlo a mano.
 
 ## Convenciones

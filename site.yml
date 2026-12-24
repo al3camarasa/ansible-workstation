@@ -19,5 +19,5 @@
   ansible.builtin.import_playbook: office.yml
 
 - name: Include a play to custom tasks
-  ansible.builtin.import_playbook: custom/all.yml
+  ansible.builtin.import_playbook: "{{ 'custom/all.yml' if 'custom/all.yml' is exists else 'custom_vacio.yml' }}"
   
