@@ -5,3 +5,4 @@ inventario/host_vars/
 .ansible/
 provision/ansible/*.retry
 roles/
+.claude/settings.local.json
