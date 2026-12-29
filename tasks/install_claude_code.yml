@@ -1,6 +1,16 @@
 ---
 # Instalador nativo: deja el binario en ~/.local/bin/claude.
 # Si ya está instalado, se actualiza en cada corrida con `claude update`.
+- name: "devops | Claude Code | Instala las dependencias del sandbox"
+  ansible.builtin.package:
+    name:
+      - bubblewrap
+      - socat
+    state: present
+  tags:
+    - devops
+    - claude-code
+
 - name: "devops | Claude Code | Check if already installed"
   ansible.builtin.stat:
     path: "/home/{{ devops_user_name }}/.local/bin/claude"
